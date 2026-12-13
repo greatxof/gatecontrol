@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ovf:Envelope xmlns:ovf="http://schemas.dmtf.org/ovf/envelope/1"
+              xmlns:cim="http://schemas.dmtf.org/wbem/wscim/1/common"
+              xmlns:rasd="http://schemas.dmtf.org/wbem/wscim/1/cim-schema/2/CIM_ResourceAllocationSettingData"
+              xmlns:vssd="http://schemas.dmtf.org/wbem/wscim/1/cim-schema/2/CIM_VirtualSystemSettingData"
+              xmlns:vmw="http://www.vmware.com/schema/ovf"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <ovf:References>
+    <ovf:File ovf:href="{{DISK_FILENAME}}" ovf:id="file1" ovf:size="{{DISK_FILE_SIZE}}"/>
+  </ovf:References>
+  <ovf:DiskSection>
+    <ovf:Info>Virtual disk information</ovf:Info>
+    <ovf:Disk ovf:capacity="{{DISK_CAPACITY_BYTES}}"
+              ovf:capacityAllocationUnits="byte"
+              ovf:diskId="vmdisk1"
+              ovf:fileRef="file1"
+              ovf:format="http://www.vmware.com/interfaces/specifications/vmdk.html#streamOptimized"
+              ovf:populatedSize="{{DISK_FILE_SIZE}}"/>
+  </ovf:DiskSection>
+  <ovf:NetworkSection>
+    <ovf:Info>Logical networks used in the package</ovf:Info>
+    <ovf:Network ovf:name="WAN">
+      <ovf:Description>External WAN network (eth0, DHCP)</ovf:Description>
+    </ovf:Network>
+    <ovf:Network ovf:name="LAN">
+      <ovf:Description>Internal LAN network (eth1, 192.168.100.1/24)</ovf:Description>
+    </ovf:Network>
+  </ovf:NetworkSection>
+  <ovf:VirtualSystem ovf:id="GateControl-{{VERSION}}">
+    <ovf:Info>GateControl SMB UTM / NGFW Virtual Gateway Appliance</ovf:Info>
+    <ovf:Name>GateControl-{{VERSION}}</ovf:Name>
+    <ovf:AnnotationSection>
+      <ovf:Info>Appliance description</ovf:Info>
+      <ovf:Annotation>GateControl SMB UTM / NGFW Virtual Gateway Appliance (Debian 12 bookworm, eth0=WAN DHCP, eth1=LAN 192.168.100.1/24, Web UI :27520).</ovf:Annotation>
+    </ovf:AnnotationSection>
+    <ovf:ProductSection>
+      <ovf:Info>Product metadata</ovf:Info>
+      <ovf:Product>GateControl Virtual Appliance</ovf:Product>
+      <ovf:Vendor>GateControl</ovf:Vendor>
+      <ovf:Version>{{VERSION}}</ovf:Version>
+      <ovf:FullVersion>GateControl {{VERSION}}</ovf:FullVersion>
+      <ovf:ProductUrl>https://github.com/greatxof/gatecontrol</ovf:ProductUrl>
+    </ovf:ProductSection>
+    <ovf:OperatingSystemSection ovf:id="96" vmw:osType="debian12_64Guest">
+      <ovf:Info>Guest operating system</ovf:Info>
+      <ovf:Description>Debian GNU/Linux 12 (64-bit)</ovf:Description>
+    </ovf:OperatingSystemSection>
+    <ovf:VirtualHardwareSection>
+      <ovf:Info>Virtual hardware requirements</ovf:Info>
+      <ovf:System>
+        <vssd:ElementName>Virtual Hardware Family</vssd:ElementName>
+        <vssd:InstanceID>0</vssd:InstanceID>
+        <vssd:VirtualSystemIdentifier>GateControl-{{VERSION}}</vssd:VirtualSystemIdentifier>
+        <vssd:VirtualSystemType>vmx-15</vssd:VirtualSystemType>
+      </ovf:System>
+      <ovf:Item>
+        <rasd:AllocationUnits>hertz * 10^6</rasd:AllocationUnits>
+        <rasd:Description>Number of Virtual CPUs</rasd:Description>
+        <rasd:ElementName>{{VCPU_COUNT}} virtual CPU(s)</rasd:ElementName>
+        <rasd:InstanceID>1</rasd:InstanceID>
+        <rasd:ResourceType>3</rasd:ResourceType>
+        <rasd:VirtualQuantity>{{VCPU_COUNT}}</rasd:VirtualQuantity>
+      </ovf:Item>
+      <ovf:Item>
+        <rasd:AllocationUnits>byte * 2^20</rasd:AllocationUnits>
+        <rasd:Description>Memory Size</rasd:Description>
+        <rasd:ElementName>{{MEMORY_MB}}MB of memory</rasd:ElementName>
+        <rasd:InstanceID>2</rasd:InstanceID>
+        <rasd:ResourceType>4</rasd:ResourceType>
+        <rasd:VirtualQuantity>{{MEMORY_MB}}</rasd:VirtualQuantity>
+      </ovf:Item>
+      <ovf:Item>
+        <rasd:Address>0</rasd:Address>
+        <rasd:Description>SCSI Controller</rasd:Description>
+        <rasd:ElementName>SCSI Controller 0</rasd:ElementName>
+        <rasd:InstanceID>3</rasd:InstanceID>
+        <rasd:ResourceSubType>lsilogic</rasd:ResourceSubType>
+        <rasd:ResourceType>6</rasd:ResourceType>
+      </ovf:Item>
+      <ovf:Item>
+        <rasd:AddressOnParent>0</rasd:AddressOnParent>
+        <rasd:ElementName>Hard Disk 1</rasd:ElementName>
+        <rasd:HostResource>ovf:/disk/vmdisk1</rasd:HostResource>
+        <rasd:InstanceID>4</rasd:InstanceID>
+        <rasd:Parent>3</rasd:Parent>
+        <rasd:ResourceType>17</rasd:ResourceType>
+      </ovf:Item>
+      <ovf:Item>
+        <rasd:AddressOnParent>1</rasd:AddressOnParent>
+        <rasd:AutomaticAllocation>true</rasd:AutomaticAllocation>
+        <rasd:Connection>WAN</rasd:Connection>
+        <rasd:Description>VmxNet3 ethernet adapter on WAN</rasd:Description>
+        <rasd:ElementName>Network adapter 1 (WAN)</rasd:ElementName>
+        <rasd:InstanceID>5</rasd:InstanceID>
+        <rasd:ResourceSubType>VmxNet3</rasd:ResourceSubType>
+        <rasd:ResourceType>10</rasd:ResourceType>
+      </ovf:Item>
+      <ovf:Item>
+        <rasd:AddressOnParent>2</rasd:AddressOnParent>
+        <rasd:AutomaticAllocation>true</rasd:AutomaticAllocation>
+        <rasd:Connection>LAN</rasd:Connection>
+        <rasd:Description>VmxNet3 ethernet adapter on LAN</rasd:Description>
+        <rasd:ElementName>Network adapter 2 (LAN)</rasd:ElementName>
+        <rasd:InstanceID>6</rasd:InstanceID>
+        <rasd:ResourceSubType>VmxNet3</rasd:ResourceSubType>
+        <rasd:ResourceType>10</rasd:ResourceType>
+      </ovf:Item>
+    </ovf:VirtualHardwareSection>
+  </ovf:VirtualSystem>
+</ovf:Envelope>

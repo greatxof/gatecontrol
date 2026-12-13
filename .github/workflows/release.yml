@@ -1,0 +1,104 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build, Verify & Publish Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
+
+      - name: Go Vet & Tests
+        run: |
+          go vet ./...
+          go test ./...
+
+      - name: Check LF line endings in deploy/*
+        run: |
+          failed=0
+          for f in deploy/*; do
+            [ -f "$f" ] || continue
+            if grep -q $'\r' "$f"; then
+              echo "ERROR: CRLF line endings detected in $f (expected LF)" >&2
+              failed=1
+            fi
+          done
+          if [ "$failed" -ne 0 ]; then
+            exit 1
+          fi
+          echo "All deploy/* files use LF line endings."
+
+      - name: Basic Secret Scan
+        run: |
+          PATTERN='(-----BEGIN (RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|sk-[A-Za-z0-9]{32,}|sqp_[a-f0-9]{40}|xox[baprs]-[0-9A-Za-z-]{10,})'
+          if grep -rnE --binary-files=without-match \
+            --exclude-dir=.git \
+            --exclude-dir=node_modules \
+            --exclude-dir=dist \
+            --exclude-dir=bin \
+            --exclude=coverage.out \
+            --exclude=release.yml \
+            --exclude='*_test.go' \
+            "$PATTERN" .; then
+            echo "ERROR: Potential secret or private key detected in repository." >&2
+            exit 1
+          fi
+          echo "No accidental secrets detected."
+
+      - name: Build Embedded Web UI
+        run: |
+          cd web
+          npm ci
+          npm run typecheck
+          npm run build
+
+      - name: Cross-Compile Binaries
+        run: |
+          VERSION="${GITHUB_REF_NAME}"
+          COMMIT="${GITHUB_SHA::7}"
+          BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          LDFLAGS="-s -w -X main.version=${VERSION} -X main.commit=${COMMIT} -X main.buildDate=${BUILD_DATE}"
+
+          mkdir -p dist
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "${LDFLAGS}" -o dist/gatecontrold-linux-amd64 ./cmd/gatecontrold
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags "${LDFLAGS}" -o dist/gatecontrold-linux-arm64 ./cmd/gatecontrold
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "${LDFLAGS}" -o dist/gatecontrold.exe ./cmd/gatecontrold
+
+          ./dist/gatecontrold-linux-amd64 --version
+
+      - name: Generate SHA256SUMS
+        run: |
+          cd dist
+          sha256sum gatecontrold-linux-amd64 gatecontrold-linux-arm64 gatecontrold.exe > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/gatecontrold-linux-amd64
+            dist/gatecontrold-linux-arm64
+            dist/gatecontrold.exe
+            dist/SHA256SUMS

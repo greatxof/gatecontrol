@@ -1,0 +1,35 @@
+[Unit]
+Description=GateControl SMB UTM / NGFW Gateway Appliance
+Documentation=https://github.com/greatxof/gatecontrol
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=gatecontrol
+Group=gatecontrol
+ExecStart=/usr/local/bin/gatecontrold --driver=linux --data=/etc/gatecontrol
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+
+# Capabilities for nftables, iproute2, NFQUEUE 100, and transparent proxy SO_ORIGINAL_DST
+AmbientCapabilities=CAP_NET_ADMIN CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW
+
+# Systemd Sandboxing & Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+ReadWritePaths=/var/lib/gatecontrol /etc/gatecontrol
+
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

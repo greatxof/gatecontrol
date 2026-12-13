@@ -1,0 +1,132 @@
+name: Appliance Images
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Appliance image version tag (e.g. v2.0.0)'
+        required: true
+        default: 'v2.0.0'
+        type: string
+      publish_release:
+        description: 'Attach images to GitHub Release'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build-appliance-images:
+    name: Build Virtual Appliance Images (ESXi, KVM, Hyper-V, Bare-Metal)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
+
+      - name: Resolve Version
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "version=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+          echo "commit=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          echo "build_date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - name: Verify Appliance Scripts (LF & bash -n & Go OVF tests)
+        run: |
+          failed=0
+          for f in deploy/appliance/*; do
+            [ -f "$f" ] || continue
+            if grep -q $'\r' "$f"; then
+              echo "ERROR: CRLF line endings detected in $f (expected LF)" >&2
+              failed=1
+            fi
+          done
+          if [ "$failed" -ne 0 ]; then
+            exit 1
+          fi
+          bash -n deploy/appliance/build-images.sh
+          bash -n deploy/appliance/gatecontrol-console.sh
+          bash -n deploy/appliance/validate-ovf.sh
+          go test -v ./internal/appliance/...
+
+      - name: Build Embedded Web UI
+        run: |
+          cd web
+          npm ci
+          npm run typecheck
+          npm run build
+
+      - name: Compile gatecontrold-linux-amd64 (CGO_ENABLED=0)
+        run: |
+          mkdir -p dist
+          LDFLAGS="-s -w -X main.version=${{ steps.meta.outputs.version }} -X main.commit=${{ steps.meta.outputs.commit }} -X main.buildDate=${{ steps.meta.outputs.build_date }}"
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "${LDFLAGS}" -o dist/gatecontrold-linux-amd64 ./cmd/gatecontrold
+          ./dist/gatecontrold-linux-amd64 --version
+
+      - name: Install Appliance Build Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            qemu-utils \
+            parted \
+            e2fsprogs \
+            zstd \
+            curl \
+            libxml2-utils \
+            zerofree \
+            gdisk
+
+      - name: Build Appliance Images
+        run: |
+          chmod +x deploy/appliance/build-images.sh deploy/appliance/gatecontrol-console.sh deploy/appliance/validate-ovf.sh deploy/verify-linux.sh
+          sudo deploy/appliance/build-images.sh \
+            --version "${{ steps.meta.outputs.version }}" \
+            --binary dist/gatecontrold-linux-amd64 \
+            --output dist/appliance
+
+      - name: Validate OVA Structure & Checksums
+        run: |
+          VER="${{ steps.meta.outputs.version }}"
+          deploy/appliance/validate-ovf.sh --ova "dist/appliance/gatecontrol-${VER}-esxi.ova"
+          tar -tf "dist/appliance/gatecontrol-${VER}-esxi.ova"
+          (cd dist/appliance && sha256sum -c SHA256SUMS)
+
+      - name: Upload Appliance Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: gatecontrol-appliance-${{ steps.meta.outputs.version }}
+          path: dist/appliance/*
+
+      - name: Attach Appliance Images to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.publish_release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.version }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/appliance/gatecontrol-${{ steps.meta.outputs.version }}-esxi.ova
+            dist/appliance/gatecontrol-${{ steps.meta.outputs.version }}-kvm.qcow2
+            dist/appliance/gatecontrol-${{ steps.meta.outputs.version }}-hyperv.vhdx
+            dist/appliance/gatecontrol-${{ steps.meta.outputs.version }}-generic.raw.zst
+            dist/appliance/SHA256SUMS
