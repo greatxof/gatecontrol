@@ -28,6 +28,13 @@ jobs:
           cache: 'npm'
           cache-dependency-path: web/package-lock.json
 
+      - name: Build Embedded Web UI
+        run: |
+          cd web
+          npm ci --ignore-scripts
+          npm run typecheck
+          npm run build
+
       - name: Go Vet & Tests
         run: |
           go vet ./...
@@ -64,13 +71,6 @@ jobs:
             exit 1
           fi
           echo "No accidental secrets detected."
-
-      - name: Build Embedded Web UI
-        run: |
-          cd web
-          npm ci --ignore-scripts
-          npm run typecheck
-          npm run build
 
       - name: Cross-Compile Binaries
         run: |
