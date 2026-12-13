@@ -6,6 +6,8 @@ coverage.out
 
 # Local dev sandbox
 dev-sandbox/
+internal/api/dev-sandbox/
+**/dev-sandbox/
 
 # Frontend & analysis
 web/node_modules/

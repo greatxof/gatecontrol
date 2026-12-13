@@ -498,7 +498,7 @@ export const DefinitionsTab: React.FC<Props> = ({ lang, config, onChange }) => {
               <textarea
                 value={keyPem}
                 onChange={(e) => setKeyPem(e.target.value)}
-                placeholder="-----BEGIN PRIVATE KEY-----"
+                placeholder="PEM private key (PKCS#8 / EC / RSA)"
                 rows={2}
                 className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-white font-mono text-[11px]"
                 required
