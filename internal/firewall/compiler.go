@@ -137,11 +137,7 @@ func Compile(cfg *config.Config) (string, error) {
 
 	// 2. input: Stealth WAN (default policy drop)
 	b.WriteString("    chain input {\n")
-	if cfg.Security.StealthWAN {
-		b.WriteString("        type filter hook input priority 0; policy drop;\n")
-	} else {
-		b.WriteString("        type filter hook input priority 0; policy drop;\n")
-	}
+	b.WriteString("        type filter hook input priority 0; policy drop;\n")
 	b.WriteString("        iifname \"lo\" accept\n")
 	b.WriteString("        ct state invalid drop\n")
 	b.WriteString("        ct state established,related accept\n")

@@ -31,7 +31,7 @@ func newSetupTestEnv(t *testing.T) (*config.Manager, http.Handler, []*http.Cooki
 	srv := NewServer(mgr, drv, appcontrol.NewEngine(), antivirus.NewCAManager(dir))
 	h := srv.Handler()
 
-	body := `{"username":"admin","password":"` + config.DefaultAdminPasswordPlain + `"}`
+	body := `{"username":"admin","password":"` + config.InitialAdminAccess() + `"}`
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
@@ -119,7 +119,7 @@ func TestStage14SetupSkipAfterPasswordChange(t *testing.T) {
 
 	// Change default password first
 	pwRec := doAPI(t, h, cookies, http.MethodPost, "/api/v1/auth/password", map[string]string{
-		"currentPassword": config.DefaultAdminPasswordPlain,
+		"currentPassword": config.InitialAdminAccess(),
 		"newPassword":     "NewStrongAdmin!2026",
 	})
 	if pwRec.Code != http.StatusOK {
@@ -206,7 +206,7 @@ func TestStage14SetupCompleteValidationSecretPreservationAndSafeApply(t *testing
 	}
 
 	shortPw := doAPI(t, h, cookies, http.MethodPost, "/api/v1/setup/complete", map[string]any{
-		"currentPassword": config.DefaultAdminPasswordPlain,
+		"currentPassword": config.InitialAdminAccess(),
 		"newPassword":     "short",
 	})
 	if shortPw.Code != http.StatusBadRequest {
@@ -214,8 +214,8 @@ func TestStage14SetupCompleteValidationSecretPreservationAndSafeApply(t *testing
 	}
 
 	sameDefPw := doAPI(t, h, cookies, http.MethodPost, "/api/v1/setup/complete", map[string]any{
-		"currentPassword": config.DefaultAdminPasswordPlain,
-		"newPassword":     config.DefaultAdminPasswordPlain,
+		"currentPassword": config.InitialAdminAccess(),
+		"newPassword":     config.InitialAdminAccess(),
 	})
 	if sameDefPw.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400 when newPassword equals default password, got %d %s", sameDefPw.Code, sameDefPw.Body.String())
@@ -241,7 +241,7 @@ func TestStage14SetupCompleteValidationSecretPreservationAndSafeApply(t *testing
 	completeRec := doAPI(t, h, cookies, http.MethodPost, "/api/v1/setup/complete", map[string]any{
 		"config":          cfgPayload.Config,
 		"hostname":        "hq-gatecontrol",
-		"currentPassword": config.DefaultAdminPasswordPlain,
+		"currentPassword": config.InitialAdminAccess(),
 		"newPassword":     "SuperAdmin!2026#Sec",
 		"adminPort":       28620,
 		"portalPort":      17510,

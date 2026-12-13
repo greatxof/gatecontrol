@@ -198,7 +198,7 @@ func applySetupPasswordChange(cur, next *config.Config, currentPass, newPass str
 	if len(newPass) < 8 {
 		return fmt.Errorf("new password must be at least 8 characters")
 	}
-	if newPass == config.DefaultAdminPasswordPlain {
+	if newPass == config.InitialAdminAccess() {
 		return fmt.Errorf("new password must differ from default password")
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(newPass), bcrypt.DefaultCost)

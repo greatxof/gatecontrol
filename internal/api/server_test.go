@@ -35,7 +35,7 @@ func newTestAPIServer(t *testing.T) (http.Handler, []*http.Cookie) {
 	h := srv.Handler()
 
 	// Login as admin
-	body := `{"username":"admin","password":"` + config.DefaultAdminPasswordPlain + `"}`
+	body := `{"username":"admin","password":"` + config.InitialAdminAccess() + `"}`
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
@@ -155,7 +155,7 @@ func TestStage5EventsAndBackupAPI(t *testing.T) {
 	h := srv.Handler()
 
 	// Login
-	loginBody := `{"username":"admin","password":"` + config.DefaultAdminPasswordPlain + `"}`
+	loginBody := `{"username":"admin","password":"` + config.InitialAdminAccess() + `"}`
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(loginBody))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
@@ -259,7 +259,7 @@ func TestStage7DefinitionsRoutingAndFirewall(t *testing.T) {
 	srv.SetCertStore(security.NewCertStore(filepath.Join(dir, "custom-certs")))
 	h := srv.Handler()
 
-	loginBody := `{"username":"admin","password":"` + config.DefaultAdminPasswordPlain + `"}`
+	loginBody := `{"username":"admin","password":"` + config.InitialAdminAccess() + `"}`
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(loginBody))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
@@ -648,7 +648,7 @@ func TestStage12QoSAndAccountingEndpoints(t *testing.T) {
 	accMgr := accounting.NewManager(drv, mgr.Get, filepath.Join(dir, "accounting"))
 	srv.SetAccountingManager(accMgr)
 	h := srv.Handler()
-	loginBody := `{"username":"admin","password":"` + config.DefaultAdminPasswordPlain + `"}`
+	loginBody := `{"username":"admin","password":"` + config.InitialAdminAccess() + `"}`
 	loginReq := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(loginBody))
 	loginReq.Header.Set("Content-Type", "application/json")
 	loginRec := httptest.NewRecorder()

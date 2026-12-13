@@ -290,12 +290,17 @@ func (rp *ReverseProxy) Handler(isHTTPS bool) http.Handler {
 		}
 
 		if !isHTTPS && rule.ForceHTTPS {
-			targetHost := r.Host
+			targetHost := strings.TrimSpace(rule.Host)
 			if cfg.ReverseProxy.HTTPSPort > 0 && cfg.ReverseProxy.HTTPSPort != 443 {
-				targetHost = net.JoinHostPort(stripPort(r.Host), fmt.Sprintf("%d", cfg.ReverseProxy.HTTPSPort))
+				targetHost = net.JoinHostPort(targetHost, fmt.Sprintf("%d", cfg.ReverseProxy.HTTPSPort))
 			}
-			target := "https://" + targetHost + r.URL.RequestURI()
-			http.Redirect(w, r, target, http.StatusMovedPermanently)
+			redirURL := &url.URL{
+				Scheme:   "https",
+				Host:     targetHost,
+				Path:     sanitizeRedirectPath(r.URL.Path),
+				RawQuery: r.URL.RawQuery,
+			}
+			http.Redirect(w, r, redirURL.String(), http.StatusMovedPermanently)
 			return
 		}
 
@@ -362,6 +367,17 @@ func matchReverseProxyRule(rules []config.ReverseProxyRule, host string) (config
 		}
 	}
 	return config.ReverseProxyRule{}, false
+}
+
+func sanitizeRedirectPath(rawPath string) string {
+	p := strings.ReplaceAll(rawPath, "\\", "/")
+	for strings.HasPrefix(p, "//") {
+		p = p[1:]
+	}
+	if p == "" || !strings.HasPrefix(p, "/") {
+		return "/" + p
+	}
+	return p
 }
 
 func isWebSocketRequest(r *http.Request) bool {

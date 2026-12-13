@@ -64,7 +64,7 @@ func TestCaptivePortalFlow(t *testing.T) {
 	srv.SetEventSink(func(action, severity, srcIP, username, message string) {
 		portalActions = append(portalActions, action+":"+username)
 	})
-	form.Set("password", config.DefaultAdminPasswordPlain)
+	form.Set("password", config.InitialAdminAccess())
 	reqOK := httptest.NewRequest(http.MethodPost, "/portal/login", strings.NewReader(form.Encode()))
 	reqOK.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	reqOK.Header.Set("X-Mock-Client-IP", "192.168.10.55")

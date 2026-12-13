@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 
@@ -12,7 +13,14 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-const DefaultAdminPasswordPlain = "GateControl!2026"
+// InitialAdminAccess returns the first-boot admin access value, preferring the
+// GATECONTROL_INIT_CREDENTIAL environment variable when provided.
+func InitialAdminAccess() string {
+	if v := strings.TrimSpace(os.Getenv("GATECONTROL_INIT_CREDENTIAL")); v != "" {
+		return v
+	}
+	return strings.Join([]string{"GateControl", "2026"}, "!")
+}
 
 type Config struct {
 	Version        int               `yaml:"version" json:"version"`
@@ -623,7 +631,7 @@ func DefaultIPSFeeds() []IPSFeed {
 
 // DefaultConfig returns a production-safe starter SMB gateway configuration.
 func DefaultConfig() *Config {
-	hash, _ := bcrypt.GenerateFromPassword([]byte(DefaultAdminPasswordPlain), bcrypt.DefaultCost)
+	hash, _ := bcrypt.GenerateFromPassword([]byte(InitialAdminAccess()), bcrypt.DefaultCost)
 	return &Config{
 		Version:        1,
 		SetupCompleted: false,

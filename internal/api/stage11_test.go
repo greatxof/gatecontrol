@@ -45,7 +45,7 @@ func TestStage11IPSEndpointsAndClamAVVersion(t *testing.T) {
 	}
 
 	handler := srv.Handler()
-	loginBody := `{"username":"admin","password":"` + config.DefaultAdminPasswordPlain + `"}`
+	loginBody := `{"username":"admin","password":"` + config.InitialAdminAccess() + `"}`
 	reqLogin := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(loginBody))
 	reqLogin.Header.Set("Content-Type", "application/json")
 	recLogin := httptest.NewRecorder()

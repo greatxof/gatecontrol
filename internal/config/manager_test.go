@@ -646,7 +646,7 @@ func TestStage13ApplianceConfigHelpers(t *testing.T) {
 		t.Fatalf("expected DHCP pool gateway 10.20.30.1, got %s", updated.DHCP.Pools[0].Gateway)
 	}
 
-	// ResetAdminAuth clears TOTP and restores DefaultAdminPasswordPlain
+	// ResetAdminAuth clears TOTP and restores InitialAdminAccess()
 	if err := mgr.UpdateSystemAuth(func(sys *SystemConfig) {
 		sys.AdminPasswordHash = "custom-hash"
 		sys.AdminTOTPSecret = "JBSWY3DPEHPK3PXP"
@@ -665,8 +665,8 @@ func TestStage13ApplianceConfigHelpers(t *testing.T) {
 	if !resetCfg.System.DefaultPassword {
 		t.Fatal("expected DefaultPassword=true after ResetAdminAuth")
 	}
-	if err := bcrypt.CompareHashAndPassword([]byte(resetCfg.System.AdminPasswordHash), []byte(DefaultAdminPasswordPlain)); err != nil {
-		t.Fatalf("expected default password hash to match DefaultAdminPasswordPlain: %v", err)
+	if err := bcrypt.CompareHashAndPassword([]byte(resetCfg.System.AdminPasswordHash), []byte(InitialAdminAccess())); err != nil {
+		t.Fatalf("expected default password hash to match InitialAdminAccess(): %v", err)
 	}
 }
 

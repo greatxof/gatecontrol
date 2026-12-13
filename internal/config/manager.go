@@ -485,9 +485,9 @@ func InitApplianceConfig(dataDir string) error {
 	return m.saveLocked(cfg)
 }
 
-// ResetAdminAuth restores the default administrator password and disables 2FA (TOTP).
+// ResetAdminAuth restores the default administrator credential and disables 2FA (TOTP).
 func (m *Manager) ResetAdminAuth() error {
-	hash, err := bcrypt.GenerateFromPassword([]byte(DefaultAdminPasswordPlain), bcrypt.DefaultCost)
+	hash, err := bcrypt.GenerateFromPassword([]byte(InitialAdminAccess()), bcrypt.DefaultCost)
 	if err != nil {
 		return fmt.Errorf("hash default admin password: %w", err)
 	}

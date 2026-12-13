@@ -367,7 +367,7 @@ func TestExplicitProxyHTTPConnectAuthAndAV(t *testing.T) {
 		t.Fatalf("expected 407 Proxy Authentication Required, got %d", resp407.StatusCode)
 	}
 
-	authProxyURL, _ := url.Parse(fmt.Sprintf("http://ivan:%s@127.0.0.1:%d", config.DefaultAdminPasswordPlain, epPort))
+	authProxyURL, _ := url.Parse(fmt.Sprintf("http://ivan:%s@127.0.0.1:%d", config.InitialAdminAccess(), epPort))
 	authClient := &http.Client{
 		Transport: &http.Transport{Proxy: http.ProxyURL(authProxyURL)},
 		Timeout:   3 * time.Second,
@@ -400,7 +400,7 @@ func TestExplicitProxyHTTPConnectAuthAndAV(t *testing.T) {
 	if err != nil {
 		t.Fatalf("dial proxy: %v", err)
 	}
-	authCred := base64.StdEncoding.EncodeToString([]byte("ivan:" + config.DefaultAdminPasswordPlain))
+	authCred := base64.StdEncoding.EncodeToString([]byte("ivan:" + config.InitialAdminAccess()))
 	_, _ = fmt.Fprintf(conn, "CONNECT blocked.example.com:443 HTTP/1.1\r\nHost: blocked.example.com:443\r\nProxy-Authorization: Basic %s\r\n\r\n", authCred)
 	respCF, err := http.ReadResponse(bufio.NewReader(conn), &http.Request{Method: http.MethodConnect})
 	_ = conn.Close()
@@ -689,5 +689,47 @@ func TestStage10EdgeCasesAndCoverage(t *testing.T) {
 	epFail.ServeHTTP(rec502Conn, httptest.NewRequest(http.MethodConnect, "unreachable.local:443", nil))
 	if rec502Conn.Code != http.StatusBadGateway {
 		t.Fatalf("expected 502 on CONNECT dial error, got %d", rec502Conn.Code)
+	}
+}
+
+func TestReverseProxyForceHTTPSNoOpenRedirect(t *testing.T) {
+	cfg := config.DefaultConfig()
+	cfg.ReverseProxy = config.ReverseProxyConfig{
+		Enabled:   true,
+		HTTPPort:  80,
+		HTTPSPort: 443,
+		Rules: []config.ReverseProxyRule{
+			{
+				ID:          "rp_app",
+				Name:        "App",
+				Enabled:     true,
+				Host:        "app.company.local",
+				UpstreamURL: "http://127.0.0.1:8088",
+				ForceHTTPS:  true,
+			},
+		},
+	}
+	rp := NewReverseProxy(func() *config.Config { return cfg }, nil, "127.0.0.1")
+
+	for _, maliciousPath := range []string{"//evil.com/phish", "/\\evil.com/phish", "///evil.com"} {
+		req := httptest.NewRequest(http.MethodGet, "http://app.company.local/", nil)
+		req.Host = "app.company.local"
+		req.URL.Path = maliciousPath
+		rec := httptest.NewRecorder()
+		rp.Handler(false).ServeHTTP(rec, req)
+		if rec.Code != http.StatusMovedPermanently {
+			t.Fatalf("path %q: expected 301, got %d", maliciousPath, rec.Code)
+		}
+		loc := rec.Header().Get("Location")
+		parsed, err := url.Parse(loc)
+		if err != nil {
+			t.Fatalf("path %q: invalid redirect Location %q: %v", maliciousPath, loc, err)
+		}
+		if parsed.Scheme != "https" || parsed.Host != "app.company.local" {
+			t.Fatalf("path %q: open redirect detected! Location=%q", maliciousPath, loc)
+		}
+		if strings.HasPrefix(parsed.Path, "//") {
+			t.Fatalf("path %q: unsanitized double-slash path in Location=%q", maliciousPath, loc)
+		}
 	}
 }

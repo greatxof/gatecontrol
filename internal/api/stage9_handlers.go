@@ -5,7 +5,6 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"path/filepath"
 
 	"gatecontrol/internal/netservices"
 )
@@ -17,7 +16,8 @@ func (s *Server) getDnsmasqSupervisor() *netservices.DnsmasqSupervisor {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.dnsmasq == nil {
-		sup := netservices.NewDnsmasqSupervisor(s.drv.Mode(), filepath.Join(os.TempDir(), "gatecontrol-dnsmasq"))
+		workDir, _ := os.MkdirTemp("", "gatecontrol-dnsmasq-*")
+		sup := netservices.NewDnsmasqSupervisor(s.drv.Mode(), workDir)
 		_ = sup.Apply(s.mgr.Get())
 		s.dnsmasq = sup
 	}

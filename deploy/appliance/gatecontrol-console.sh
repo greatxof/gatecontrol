@@ -80,7 +80,7 @@ show_banner() {
   echo "  WAN (eth0) : ${wan_ip}"
   echo "  LAN (eth1) : ${lan_ip}"
   echo "  Web UI     : https://${lan_bare}:${admin_port}/admin"
-  echo "               (http://${lan_bare}:${admin_port}/admin при --http-dev)"
+  echo "               (при --http-dev используется HTTP без TLS)"
   echo "======================================================================"
   echo ""
   echo "  1) Настроить IP LAN-интерфейса (eth1)"

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -20,7 +19,8 @@ func (s *Server) getMihomoSupervisor() *vpn.MihomoSupervisor {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.mihomo == nil {
-		s.mihomo = vpn.NewMihomoSupervisor(s.drv.Mode(), filepath.Join(os.TempDir(), "gatecontrol-mihomo"))
+		workDir, _ := os.MkdirTemp("", "gatecontrol-mihomo-*")
+		s.mihomo = vpn.NewMihomoSupervisor(s.drv.Mode(), workDir)
 	}
 	return s.mihomo
 }

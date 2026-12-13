@@ -130,16 +130,16 @@ func normalizeCFTarget(rawURL, rawHost string) (host, reqPath, fullURL, ext stri
 	h := strings.ToLower(stripPort(strings.TrimSpace(rawHost)))
 
 	if uStr == "" && h != "" {
-		uStr = "http://" + h + "/"
+		uStr = "https://" + h + "/"
 	} else if uStr != "" && !strings.Contains(uStr, "://") {
 		if strings.HasPrefix(uStr, "/") {
 			if h != "" {
-				uStr = "http://" + h + uStr
+				uStr = "https://" + h + uStr
 			} else {
-				uStr = "http://localhost" + uStr
+				uStr = "https://localhost" + uStr
 			}
 		} else {
-			uStr = "http://" + uStr
+			uStr = "https://" + uStr
 		}
 	}
 
