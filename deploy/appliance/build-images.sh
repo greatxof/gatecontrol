@@ -122,6 +122,7 @@ cleanup() {
 trap cleanup EXIT
 
 mkdir -p "$MOUNT_DIR" "$OUTPUT_DIR"
+OUTPUT_DIR="$(cd "$OUTPUT_DIR" && pwd)"
 
 echo "==> [1/6] Preparing Debian 12 (bookworm) nocloud base image..."
 if [[ -n "$BASE_IMAGE" ]]; then
