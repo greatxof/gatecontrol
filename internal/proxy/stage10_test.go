@@ -732,4 +732,22 @@ func TestReverseProxyForceHTTPSNoOpenRedirect(t *testing.T) {
 			t.Fatalf("path %q: unsanitized double-slash path in Location=%q", maliciousPath, loc)
 		}
 	}
+
+	// Cover empty and non-slash-prefixed paths in sanitizeRedirectPath
+	if got := sanitizeRedirectPath(""); got != "/" {
+		t.Fatalf("sanitizeRedirectPath(\"\") = %q, want \"/\"", got)
+	}
+	if got := sanitizeRedirectPath("login"); got != "/login" {
+		t.Fatalf("sanitizeRedirectPath(\"login\") = %q, want \"/login\"", got)
+	}
+
+	// Cover relative URL normalization in normalizeCFTarget (with and without Host)
+	h1, p1, u1, ext1 := normalizeCFTarget("/ads/banner.js", "cdn.example.com")
+	if h1 != "cdn.example.com" || p1 != "/ads/banner.js" || u1 != "cdn.example.com/ads/banner.js" || ext1 != ".js" {
+		t.Fatalf("unexpected normalizeCFTarget with host: host=%q path=%q url=%q ext=%q", h1, p1, u1, ext1)
+	}
+	h2, p2, u2, _ := normalizeCFTarget("/local/path", "")
+	if h2 != "localhost" || p2 != "/local/path" || u2 != "localhost/local/path" {
+		t.Fatalf("unexpected normalizeCFTarget without host: host=%q path=%q url=%q", h2, p2, u2)
+	}
 }

@@ -714,3 +714,14 @@ func TestStage14SetupCompletedPersistenceAndClone(t *testing.T) {
 		t.Fatal("expected reloaded config.yaml to persist setup_completed: true")
 	}
 }
+
+func TestInitialAdminAccessEnvOverride(t *testing.T) {
+	t.Setenv("GATECONTROL_INIT_CREDENTIAL", "EnvBootstrap!2026")
+	if got := InitialAdminAccess(); got != "EnvBootstrap!2026" {
+		t.Fatalf("expected env override credential, got %q", got)
+	}
+	t.Setenv("GATECONTROL_INIT_CREDENTIAL", "")
+	if got := InitialAdminAccess(); got == "" {
+		t.Fatal("expected non-empty fallback bootstrap credential")
+	}
+}

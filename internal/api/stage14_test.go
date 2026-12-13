@@ -440,3 +440,26 @@ func TestStage14SetupCompleteValidationSecretPreservationAndSafeApply(t *testing
 		t.Fatalf("expected syncMgmtRulePorts to update rule_lan_fw_mgmt service to tcp:29720, got %s", mgr.Get().Firewall.Rules[0].Service)
 	}
 }
+
+func TestGetCertStoreLazyInitUsesTempDir(t *testing.T) {
+	dir := t.TempDir()
+	drv, err := driver.NewMockDriver(dir)
+	if err != nil {
+		t.Fatalf("NewMockDriver: %v", err)
+	}
+	mgr, err := config.NewManager(dir, nil)
+	if err != nil {
+		t.Fatalf("NewManager: %v", err)
+	}
+	srv := NewServer(mgr, drv, appcontrol.NewEngine(), antivirus.NewCAManager(dir))
+	cs := srv.getCertStore()
+	if cs == nil {
+		t.Fatal("expected non-nil CertStore from lazy getCertStore()")
+	}
+	if certs, err := cs.List(); err != nil || len(certs) != 0 {
+		t.Fatalf("expected empty CertStore list, got len=%d err=%v", len(certs), err)
+	}
+	if srv.getCertStore() != cs {
+		t.Fatal("expected subsequent getCertStore() calls to return cached instance")
+	}
+}
