@@ -3,7 +3,7 @@ package api
 import (
 	"encoding/json"
 	"net/http"
-	"path/filepath"
+	"os"
 	"strings"
 	"time"
 
@@ -16,7 +16,13 @@ func (s *Server) getCertStore() *security.CertStore {
 	if s.certStore != nil {
 		return s.certStore
 	}
-	return security.NewCertStore(filepath.Join("dev-sandbox", "certs", "custom"))
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.certStore == nil {
+		workDir, _ := os.MkdirTemp("", "gatecontrol-certs-*")
+		s.certStore = security.NewCertStore(workDir)
+	}
+	return s.certStore
 }
 
 func (s *Server) handleListActiveRoutes(w http.ResponseWriter, r *http.Request) {

@@ -63,6 +63,7 @@ jobs:
             --exclude-dir=node_modules \
             --exclude-dir=dist \
             --exclude-dir=bin \
+            --exclude-dir=dev-sandbox \
             --exclude=coverage.out \
             --exclude=release.yml \
             --exclude='*_test.go' \

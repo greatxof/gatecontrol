@@ -32,6 +32,7 @@ func newTestAPIServer(t *testing.T) (http.Handler, []*http.Cookie) {
 	eng := appcontrol.NewEngine()
 	ca := antivirus.NewCAManager(dir)
 	srv := NewServer(mgr, drv, eng, ca)
+	srv.SetCertStore(security.NewCertStore(filepath.Join(dir, "custom-certs")))
 	h := srv.Handler()
 
 	// Login as admin
